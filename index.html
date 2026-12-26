@@ -166,14 +166,14 @@ const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.
 
 // ===== Namluvené věty (stejné texty jako hlasy.json) =====
 const V={bt1:'Medvěd dupe doprostřed bubínku. Bum!',bt2:'Myška ťuká na kraj. Ťap!',bt3:'A teď ty!',bum:'Bum!',tap:'Ťap!',
-w1:'Pejsek jde na procházku. Pojď bubnovat s ním, na každý krok jednou.',w2:'Medvěd kráčí pomalu. Bubnujeme pomalu.',w3:'Zajíc běží rychle. Bubnujeme rychle!',
-e1:'Žabka něco zabubnuje. Poslouchej a pak to zopakuj.',e2:'Teď ty!',e3:'Zkusíme to ještě jednou. Poslouchej.',e4:'Ještě jednou to samé.',e5:'Vyber si. Jedna žabka je lehká, tři žabky jsou těžké.',e6:'Poslouchej rytmus a zopakuj ho. Udeřit můžeš kamkoli.',mid:'Doprostřed!',edge:'Na kraj!',
-s1:'Lev tancuje, když bubnuješ. Když usne, buď potichu.',s2:'Zabubnuj!',s3:'Stop! Lev spí.',
-l1:'Poslechni si slovo a zabubnuj ho po slabikách.',l2:'Podívej, takhle to je.',l3:'Zkus to ještě jednou.',r1:'Vyber si říkadlo.',r2:'A teď bubnujeme spolu!',
+w1:'Pejsek jde na procházku. Pojď hrát s ním, na každý krok jednou.',w2:'Medvěd kráčí pomalu. Hrajeme pomalu.',w3:'Zajíc běží rychle. Hrajeme rychle!',
+e1:'Žabka něco zahraje. Poslouchej a pak to zopakuj.',e2:'Teď ty!',e3:'Zkusíme to ještě jednou. Poslouchej.',e4:'Ještě jednou to samé.',e5:'Vyber si. Jedna žabka je lehká, tři žabky jsou těžké.',e6:'Poslouchej rytmus a zopakuj ho. Udeřit můžeš kamkoli.',mid:'Doprostřed!',edge:'Na kraj!',
+s1:'Lev tancuje, když hraješ. Když usne, buď potichu.',s2:'Zahraj!',s3:'Stop! Lev spí.',
+l1:'Poslechni si slovo a zahraj ho po slabikách.',l2:'Podívej, takhle to je.',l3:'Zkus to ještě jednou.',r1:'Vyber si říkadlo.',r2:'A teď hrajeme spolu!',
 c1:'Teď vymýšlíš ty. Něco zahraj a žabka to po tobě zopakuje.',c2:'Zahraj něco jiného!',c3:'Teď žabka.',
 d1:'Medvěd dupe nahlas. Zahraj to jako medvěd!',d2:'Myška cupitá potichoučku. Zahraj to jako myška!',d3:'Ještě tišeji.',d4:'Ještě víc nahlas.',
 b1:'Vyberte si písničku a zahrajte ji spolu.',b2:'Připravte se!',n1:'Máš novou samolepku!',n2:'To je tvoje louka. Samolepky můžeš posouvat.',
-p1:'Výborně!',p2:'Paráda!',p3:'To je ono!',p4:'Hotovo! Krásně bubnuješ.'};
+p1:'Výborně!',p2:'Paráda!',p3:'To je ono!',p4:'Hotovo! Krásně hraješ.'};
 const WORDS=[[['pes','🐶','pes',1],['dum','🏠','dům',1],['strom','🌳','strom',1],['mic','⚽','míč',1]],
 [['kocka','🐱','koč-ka',2],['auto','🚗','au-to',2],['ryba','🐟','ry-ba',2],['banan','🍌','ba-nán',2],['kolo','🚲','ko-lo',2],['traktor','🚜','trak-tor',2]],
 [['jahoda','🍓','ja-ho-da',3],['letadlo','✈️','le-ta-dlo',3],['opice','🐒','o-pi-ce',3],['raketa','🚀','ra-ke-ta',3],['autobus','🚌','au-to-bus',3]],
@@ -192,7 +192,7 @@ const CH={F:{f:[2,0,1,0],p:[2,0,1,0],n:[69,60,65,69]},C7:{f:[0,0,0,1],p:[0,0,0,1
 const ST=['🦋','🐞','🌻','🍄','🐌','🦔','🐦','🐿️','🦆','🐝','🐢','🦊','🐰','🌷','🐸','🐭','🐻','🦁','🐶','🐱','🦉','🐴','🌈','⭐'],SKY=['🦋','🐦','🐝','🦉','🌈','⭐'];
 
 // ===== Zvuk =====
-const AC=window.AudioContext||window.webkitAudioContext;let ctx,out,noise,buf={},cur,mask=0,mic=null;
+const AC=window.AudioContext||window.webkitAudioContext;let ctx,out,drums,noise,buf={},cur,mask=0,mic=null;
 const session=t=>{try{navigator.audioSession.type=t}catch{}};
 const mem={get(k){try{return localStorage.getItem('bubinek-'+k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('bubinek-'+k):localStorage.setItem('bubinek-'+k,v)}catch{}}};
 const VOICES={F5:'Žena 1',F2:'Žena 2',M2:'Muž'};let voice=VOICES[mem.get('hlas')]?mem.get('hlas'):'F2',clips;
@@ -202,6 +202,7 @@ function decode(){const v=voice;return clips.then(c=>Promise.all(Object.keys(c).
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
 function newCtx(){ // nahrávky v buf přežijí i výměnu kontextu
   if(ctx)ctx.close().catch(()=>{});ctx=new AC;out=ctx.createDynamicsCompressor();out.connect(ctx.destination);
+  drums=ctx.createWaveShaper();drums.curve=Float32Array.from({length:2049},(_,i)=>.95*Math.tanh((i/1024-1)*4));drums.connect(ctx.destination); // zkreslení přidá vyšší tóny, hluboké totiž malý reproduktor telefonu nezahraje
   noise=ctx.createBuffer(1,ctx.sampleRate/2,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
 }
 function audio(){
@@ -213,11 +214,11 @@ for(const e of ['pointerdown','pointerup','click'])addEventListener(e,audio,true
 // at = čas podle performance.now()
 function boom(kind,at=performance.now(),vol=1){
   mask=Math.max(mask,at+(kind==='b'?420:260));
-  if(!ctx)return;const t=ctx.currentTime+Math.max(0,at-performance.now())/1000,g=ctx.createGain();g.gain.value=vol;g.connect(out);
+  if(!ctx)return;const t=ctx.currentTime+Math.max(0,at-performance.now())/1000,g=ctx.createGain();g.gain.value=vol*.6;g.connect(drums);
   const osc=(f,f2,a,d)=>{const o=ctx.createOscillator(),e=ctx.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d*.5);e.gain.setValueAtTime(a,t);e.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(e).connect(g);o.start(t);o.stop(t+d)};
   const ns=(type,f,a,d)=>{const s=ctx.createBufferSource(),l=ctx.createBiquadFilter(),e=ctx.createGain();s.buffer=noise;l.type=type;l.frequency.value=f;e.gain.setValueAtTime(a,t);e.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(l).connect(e).connect(g);s.start(t);s.stop(t+d)};
-  if(kind==='b'){osc(150,82,.9,.4);osc(300,190,.4,.2);osc(460,330,.16,.1);ns('lowpass',900,.4,.06)}
-  else{osc(430,390,.6,.17);osc(790,740,.3,.1);ns('bandpass',2400,.7,.05)}
+  if(kind==='b'){osc(150,82,.9,.4);osc(300,190,.6,.26);osc(460,350,.65,.2);ns('lowpass',1200,.5,.06)}
+  else{osc(430,390,.6,.2);osc(790,740,.45,.14);ns('bandpass',2400,1.4,.07)}
 }
 
 // Struna (Karplus-Strong). Zpoždění smyčky je N-0,5 vzorku, přesnou výšku pro ladění dorovná playbackRate.
