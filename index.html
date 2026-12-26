@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Bum a ťap</title>
+<meta name="description" content="Hra na bubínek pro předškoláky: šest krátkých her s rytmem, které slyší opravdový bubínek.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffd04a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bum a ťap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Baloo 2";src:url(fonts/baloo-2-latin-ext.woff2) format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Baloo 2";src:url(fonts/baloo-2-latin.woff2) format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light;--sky:#ffd04a;--far:#ff9d5c;--mid:#e8604f;--soil:#4b2358;--ink:#33143f;--cream:#fff4da;--green:#78c43c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--soil);color:var(--ink);font:700 17px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#app{height:100%;display:flex;flex-direction:column;background:linear-gradient(var(--sky) 0 50%,var(--soil) 50%)}
+#stage{flex:1 1 0;position:relative;overflow:hidden;background:var(--sky)}
+#stage>.bg{position:absolute;inset:0;width:100%;height:100%}
+#pad{flex:none;height:min(42%,400px);background:var(--soil);display:grid;place-items:center;overflow:hidden}
+#drum{height:100%;width:100%;max-width:520px;touch-action:none;cursor:pointer;display:block}
+#skin{transform-origin:200px 122px;transition:transform .09s}
+#drum.hit #skin{transform:scale(.965)}
+.zone{opacity:0;transition:opacity .15s}
+#drum.zb .zb,#drum.zt .zt,#drum.hb .zb,#drum.ht .zt{opacity:1}
+#drum.beat .ring{opacity:1}.ring{opacity:0;transition:opacity .2s}
+#hand{opacity:0;transform:translate(200px,175px) scale(1.15);transition:opacity .12s,transform .09s;pointer-events:none}
+#hand.t{transform:translate(200px,262px) scale(1.15)}#hand.on{opacity:1}#hand.on.dn{transform:translate(200px,130px) scale(1.02)}#hand.on.t.dn{transform:translate(200px,226px) scale(1.02)}
+/* domů */
+#home{position:absolute;inset:0;display:flex;flex-direction:column;padding:12px 16px;gap:10px}
+#home header{display:flex;justify-content:space-between;align-items:center;max-width:680px;width:100%;margin:auto;margin-bottom:0}
+h1{white-space:nowrap;font-size:clamp(30px,9.4vw,50px);line-height:1;margin:0;font-weight:800}
+.par{white-space:nowrap;background:var(--cream);border-radius:22px;min-height:44px;padding:6px 16px;font-size:16px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1;max-width:680px;width:100%;max-height:440px;margin:0 auto auto}
+.tiles button{border-radius:24px;position:relative;overflow:hidden;font-size:20px;line-height:1.05;font-weight:800;text-align:left;padding:12px 50% 12px 14px;box-shadow:0 5px 0 #33143f55;color:var(--ink);display:flex;align-items:flex-end}
+.tiles button:active{transform:translateY(4px);box-shadow:none}
+.tiles svg{position:absolute;right:-6px;bottom:-22%;height:112%;width:54%}
+.mb{flex:none;margin-left:auto;margin-right:8px;width:48px;height:48px;padding:8px;border-radius:50%;background:var(--cream);transition:transform .1s}.mb svg{display:block}
+.mb.on{background:var(--green)}.mb.on .sl{display:none}.mb.y{transform:scale(1.25)}
+#play .mb{position:absolute;left:78px;top:16px;margin:0;z-index:5}
+#toast{pointer-events:none;position:absolute;left:14px;right:14px;bottom:12px;background:var(--ink);color:#fff;border-radius:16px;padding:12px 16px;z-index:9;font-size:16px;line-height:1.3;max-width:560px;margin:auto}
+/* hra */
+#play{position:absolute;inset:0}
+.x{position:absolute;left:12px;top:12px;width:56px;height:56px;border-radius:50%;background:var(--cream);z-index:5;display:grid;place-items:center;box-shadow:0 4px 0 #33143f44}
+.x svg{width:30px}
+#dots{position:absolute;right:16px;top:30px;display:flex;gap:7px;z-index:4}
+#dots i{width:14px;height:14px;border-radius:50%;background:#33143f33}#dots i.y{background:var(--ink)}
+#cap{position:absolute;left:12px;right:12px;bottom:8px;text-align:center;color:#fff;font-size:17px;line-height:1.2;z-index:4;min-height:20px}
+.an{position:absolute;bottom:13%;width:min(46%,30vh);transform:translateX(-50%)}
+.an svg{display:block;width:100%;overflow:visible}
+.an.in svg{animation:pop .3s}
+.hop svg{animation:hop var(--p,.4s) ease-in-out}
+.dance svg{animation:dance .5s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes pop{from{transform:translateY(60%) scale(.6)}70%{transform:translateY(-6%) scale(1.04)}}
+@keyframes hop{0%,100%{transform:none}45%{transform:translateY(-20%)}90%{transform:scale(1.05,.95)}}
+@keyframes dance{from{transform:rotate(-7deg)}to{transform:rotate(7deg) translateY(-5%)}}
+.ec{display:none}.sleep .eo{display:none}.sleep .ec{display:block}
+#stage.night{--sky:#2b2a63;--far:#46367a;--mid:#3b235f}#stage.night .sun{fill:#f4efcf}
+#stage.night #dots i{background:#ffffff44}#stage.night #dots i.y{background:#fff}
+.zz{position:absolute;left:12%;top:22%;color:#fff;font-size:56px;font-weight:800}
+.fl{position:absolute;bottom:11%;width:30px;height:46px;transform:translateX(-50%);animation:pop .3s;z-index:3}
+.wd{position:absolute;left:0;right:0;top:15%;text-align:center;line-height:1.05;color:var(--ink)}.wd span{display:block;font-size:min(22vw,11vh)}.wd b{font-size:clamp(34px,11vw,60px);font-weight:800}
+.cmp{position:absolute;left:12px;right:12px;bottom:38px;background:var(--cream);border-radius:20px;padding:10px 12px;display:grid;gap:8px;max-width:480px;margin:auto;animation:pop .3s;z-index:5}
+.cmp div{display:flex;gap:6px;align-items:center}.cmp em{font-style:normal;font-size:16px;width:46px;flex:none}
+.cmp b,.cmp i{flex:0 1 58px;height:38px;display:grid;place-items:center;border-radius:12px;font-size:21px}.cmp b{background:#f3ddb0}.cmp b.now{background:var(--ink);color:#fff}
+.cmp i{border:4px solid var(--ink);border-radius:19px}.cmp .y{background:var(--green)}.cmp .mis{border-style:dashed;opacity:.5}.cmp .ext{background:#e8604f}
+.pads{position:absolute;left:0;right:0;top:15%;display:flex;gap:10px;justify-content:center;align-items:center;height:64px;padding:0 12px}
+.pads i{width:56px;height:56px;border-radius:50%;border:4px solid var(--ink);opacity:.55;transition:transform .12s}
+.pads .b{background:radial-gradient(#c9713d 0 46%,#f7e3b8 48%)}.pads .t{background:radial-gradient(#f7e3b8 0 46%,#5fb7e5 48%)}
+.pads .now{transform:scale(1.22);opacity:1}.pads .y{opacity:1;box-shadow:0 0 0 5px var(--green)}.pads .no{animation:no .35s}
+@keyframes no{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.pick.frogs{top:138px;bottom:54px;max-height:none}.sw{position:absolute;left:16px;right:16px;top:80px;max-width:520px;margin:auto;display:flex;background:var(--cream);border-radius:24px;padding:4px;z-index:4}.sw button{flex:1;min-height:44px;border-radius:20px;font-size:18px;padding:4px}.sw [aria-pressed=true]{background:var(--ink);color:#fff}
+.tl{position:absolute;left:12px;right:12px;top:80px;background:var(--cream);border-radius:20px;padding:8px 14px;max-width:520px;margin:auto;z-index:4}.tl~.an{width:min(38%,23vh)}.tl div{display:flex;align-items:center;height:36px}.tl em{font-style:normal;width:58px;flex:none;font-size:16px}
+.tl p{position:relative;flex:1;height:26px;margin:0 16px;display:flex;gap:6px}.tl i{position:absolute;top:1px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#33143f44}.tl i.on{background:var(--ink)}.tl i.y{background:#4b9a2c}.tl i.bad{background:#e8604f}.tl b{width:24px;height:24px;margin-top:1px;border-radius:50%;background:#33143f66}
+.act{margin:0 6px 8px 0}.frogs button{justify-content:center;gap:0}.frogs svg{height:92%;width:27%}
+.pick{position:absolute;inset:80px 16px 36px;display:grid;gap:10px;grid-auto-rows:minmax(0,1fr);max-width:520px;margin:auto;max-height:360px}
+.pick button{background:var(--cream);border-radius:22px;font-size:23px;font-weight:800;display:flex;align-items:center;gap:14px;padding:0 18px;text-align:left;box-shadow:0 5px 0 #33143f44}
+.pick span{font-size:44px}
+.verse{position:absolute;inset:78px 10px 34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.5vh,20px)}
+.verse div{display:flex;gap:6px}
+.verse b{background:var(--cream);border-radius:12px;padding:4px 9px;font-size:clamp(20px,6vw,30px);line-height:1.25}
+.verse b.r{background:none;width:16px;padding:0}.verse b.y{background:var(--green)}.verse b.now{background:var(--ink);color:#fff}
+.fin{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;gap:min(47%,31vh);padding-top:92px;z-index:6;pointer-events:none}
+.fin button{pointer-events:auto;flex:none;width:92px;height:92px;border-radius:50%;background:var(--cream);display:grid;place-items:center;box-shadow:0 6px 0 #33143f55}
+.fin svg{width:60px}.fin .g{background:var(--green)}
+.cf{position:absolute;top:-20px;width:14px;height:20px;border-radius:4px;animation:fall 2.2s linear forwards;z-index:7;pointer-events:none}
+@keyframes fall{to{transform:translateY(80vh) rotate(500deg);opacity:.6}}
+#tdots{display:flex;gap:10px;min-height:34px}#tdots i{width:34px;height:34px;border-radius:50%;border:4px solid var(--ink)}#tdots .b{background:#c9713d}#tdots .t{background:#5fb7e5}#heard{font-weight:700;min-height:26px}
+/* rodiče */
+#rod{position:fixed;inset:0;background:var(--cream);overflow-y:auto;z-index:20;-webkit-user-select:text;user-select:text;font:500 17px/1.5 system-ui,sans-serif}
+#rod>div{max-width:680px;margin:auto;padding:16px 20px 48px}
+#rod h2{font:800 34px/1.05 "Baloo 2",sans-serif;margin:0}#rod h3{font:800 22px/1.2 "Baloo 2",sans-serif;margin:26px 0 6px}
+#rod header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#rod li{margin:6px 0}#rod ul,#rod ol{padding-left:22px;margin:6px 0}
+.act{background:var(--ink);color:#fff;border-radius:16px;min-height:50px;padding:10px 20px;font-weight:800}
+.lamp{display:flex;gap:14px;align-items:center;margin:14px 0}.lamp i{width:46px;height:46px;border-radius:50%;border:4px solid var(--ink);flex:none}.lamp i.y{background:var(--green)}
+#voices{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}#voices button{border:3px solid var(--ink);border-radius:16px;min-height:48px;padding:6px 18px;font-weight:700}#voices [aria-pressed=true]{background:var(--green)}
+.lvl{height:16px;border-radius:8px;background:#33143f22;overflow:hidden;margin:8px 0 14px}.lvl i{display:block;height:100%;width:2%;background:var(--green)}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink);font-size:16px}
+@media(orientation:landscape) and (max-height:600px){#app{flex-direction:row}#pad{height:100%;width:42%}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles button{font-size:16px;padding:8px 45% 8px 10px}.pick.frogs{top:76px;left:80px}.frogs button{flex-direction:row!important}.sw{top:12px;left:140px}.tl{top:10px;left:140px}.pick{grid-auto-flow:column}.pick button{flex-direction:column;justify-content:center;padding:8px;font-size:17px}.an{width:40vh}.verse{gap:5px;inset:8px 8px 28px 70px}.verse b{font-size:17px;padding:1px 6px}}
+@media(prefers-reduced-motion:reduce){.dance svg,.cf,.an.in svg{animation:none}.cf{display:none}}
+</style></head><body>
+<div id="app">
+ <main id="stage">
+  <svg class="bg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle class="sun" cx="330" cy="176" r="44" fill="#ffe693"/><path d="M0 270Q70 190 160 250T400 215V400H0Z" style="fill:var(--far)"/><path d="M0 318Q110 250 230 300T400 280V400H0Z" style="fill:var(--mid)"/><path d="M0 352Q200 326 400 352V400H0Z" fill="#4b2358"/></svg>
+  <section id="home"><header><h1>Bum a ťap</h1><button class="mb" aria-label="Zapnout mikrofon"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="14" y="4" width="12" height="20" rx="6" fill="#33143f"/><path d="M8 18a12 12 0 0 0 24 0M20 30v6" fill="none" stroke="#33143f" stroke-width="4" stroke-linecap="round"/><path class="sl" d="M6 5 34 35" stroke="#d2301f" stroke-width="5" stroke-linecap="round"/></svg></button><button class="par" id="bpar">Pro rodiče</button></header><div class="tiles" id="tiles"></div></section>
+  <section id="play" hidden><button class="x" id="bhome" aria-label="Domů"></button><button class="mb" aria-label="Zapnout mikrofon"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="14" y="4" width="12" height="20" rx="6" fill="#33143f"/><path d="M8 18a12 12 0 0 0 24 0M20 30v6" fill="none" stroke="#33143f" stroke-width="4" stroke-linecap="round"/><path class="sl" d="M6 5 34 35" stroke="#d2301f" stroke-width="5" stroke-linecap="round"/></svg></button><div id="dots"></div><div id="sc"></div><div id="cap" aria-live="polite"></div></section>
+ <div id="toast" role="status" hidden></div>
+ </main>
+ <div id="pad"><svg id="drum" viewBox="0 0 400 300" role="img" aria-label="Bubínek: uprostřed bum, na kraji ťap">
+  <defs><linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#93d94f"/><stop offset=".55" stop-color="#78c43c"/><stop offset="1" stop-color="#4b9a2c"/></linearGradient><clipPath id="cb"><path d="M34 128Q46 262 150 300H250Q354 262 366 128Z"/></clipPath></defs>
+  <path d="M34 128Q46 262 150 300H250Q354 262 366 128Z" fill="url(#gb)"/>
+  <g clip-path="url(#cb)"><path d="M20 176 62 262 104 206 146 290 200 216 254 290 296 206 338 262 380 176" fill="none" stroke="#fff4da" stroke-width="7" stroke-linejoin="round"/></g>
+  <ellipse cx="200" cy="138" rx="180" ry="118" fill="#3c7f22"/><ellipse cx="200" cy="126" rx="180" ry="118" fill="#93d94f"/>
+  <ellipse class="ring" cx="200" cy="124" rx="174" ry="113" fill="#fff"/>
+  <g id="skin"><ellipse cx="200" cy="122" rx="164" ry="105" fill="#f7e3b8"/><path d="M36 122A164 105 0 0 0 364 122 164 92 0 0 1 36 122Z" fill="#e3c58c"/>
+   <path class="zone zt" fill="#5fb7e5" fill-rule="evenodd" d="M36 122a164 105 0 1 0 328 0a164 105 0 1 0-328 0ZM110 122a90 57 0 1 0 180 0a90 57 0 1 0-180 0Z"/>
+   <ellipse cx="200" cy="122" rx="90" ry="57" fill="#eed199"/><ellipse class="zone zb" cx="200" cy="122" rx="90" ry="57" fill="#c9713d"/></g>
+  <g id="hand" fill="#f0a878" stroke="#33143f" stroke-width="5" stroke-linejoin="round"><path d="M-30 26Q-46 4-54-2-60-16-44-18-34-14-28-6L-30-44Q-28-56-18-54-9-52-9-42L-7-12-5-56Q-3-68 7-66 15-64 14-52L12-12 20-48Q24-58 33-54 40-50 37-40L29-4 42-26Q50-34 56-26 60-20 54-10L38 30Q32 50 4 50-20 50-30 26Z"/></g>
+ </svg></div>
+</div>
+<section id="rod" hidden><div>
+ <header><h2>Pro rodiče</h2><button class="act" id="brod">Zavřít</button></header>
+ <p>Hry jsou namluvené, dítě nepotřebuje číst. Telefon opřete před něj a ať bubnuje na svůj bubínek. Bubnovat jde i prstem na displeji.</p>
+ <h3>Jak hrát na djembe</h3>
+ <ul><li>Dítě sedí a drží bubínek mezi koleny, trochu nakloněný od sebe. Spodní otvor má zůstat volný, jinak bubínek zní tlumeně.</li><li><b>Bum:</b> doprostřed blány, ruka hned odskočí. Na malém bubínku stačí prsty, dlaň není potřeba.</li><li><b>Ťap:</b> jeden nebo dva prsty úplně na kraj blány. Oba zvuky jsou si uchem podobné, hra je po naladění rozezná.</li><li>Ruce střídejte. Hraje se jen rukama, bez paliček.</li></ul>
+ <h3>V jakém pořadí začít</h3>
+ <ol><li>Bum a ťap: dva základní zvuky.</li><li>Lev spí: hrát a umět přestat.</li><li>Kdo jde? Pravidelný rytmus v různém tempu.</li><li>Slova: jeden úder na každou slabiku. Po chvilce ticha hra porovná údery se slabikami.</li><li>Ozvěna: ruka ukáže, kam udeřit, dítě to zopakuje. Každý vzor je dvakrát, tři žabky jsou nejtěžší a napoví až po chybě. S přepínačem Jen rytmus je jedno, kam dítě udeří, a porovnávají se krátké a dlouhé mezery.</li><li>Říkadla: říkejte je nahlas s dítětem.</li></ol>
+ <p>Jedna nebo dvě hry denně bohatě stačí. Nic se neboduje a nic se nedá pokazit. Že dítě netrefí rytmus přesně, je v tomto věku běžné.</p>
+ <h3>Aby hra slyšela opravdový bubínek</h3>
+ <p>Zapněte mikrofon tady nebo ikonou nahoře v hře. Zelená ikona znamená, že hra poslouchá, a při každém úderu poskočí. Telefon se na povolení může ptát při každém spuštění.</p>
+ <button class="act" id="bmic">Zapnout mikrofon</button> <button class="act" id="cpy" hidden>Zkopírovat odkaz do prohlížeče</button>
+ <p id="mst" aria-live="polite"></p>
+ <div id="mtest" hidden><div>Hlasitost, kterou mikrofon slyší:</div><div class="lvl"><i id="lev"></i></div><div class="lamp"><i id="lamp"></i><span>Zkuste bubnovat. Kolečko má při každém úderu zezelenat. Když se hýbe jen proužek, přidejte citlivost.</span></div><label for="sens">Citlivost</label><input id="sens" type="range" min="1" max="10" value="5"></div>
+ <h3>Naladění vašeho bubínku</h3>
+ <p>Hra se naučí, jak u vás zní střed a kraj. V Ozvěně a ve hře Bum a ťap pak pozná, kam dítě udeřilo. Telefon položte tam, kde bude i při hraní. Ladit by měl ten, kdo bude hrát, protože dětská a dospělá ruka znějí jinak. Bez naladění hra počítá jen údery a hrát se dá taky.</p>
+ <button class="act" id="btune">Naladit bubínek</button> <button class="act" id="bclr" hidden>Zapomenout naladění</button>
+ <p id="tst" aria-live="polite"></p><div id="tdots"></div><p id="heard" aria-live="polite"></p>
+ <p>Zvuk se vyhodnocuje jen v telefonu, nenahrává se a nikam se neposílá. Reagovat může i na tleskání a hlasitou řeč. Když hra sama mluví nebo bubnuje, neposlouchá.</p>
+ <h3>Hlas, který hru provází</h3>
+ <p>Klepnutím si hlas vyberete a hned uslyšíte ukázku.</p>
+ <div id="voices"></div>
+ <h3>Když není nic slyšet</h3>
+ <p>Zesilte zvuk médií a na iPhonu vypněte tichý režim.</p>
+ <h3>Hraní bez připojení</h3>
+ <p>V Safari dejte Sdílet a Přidat na plochu, pak hru jednou otevřete z nové ikony s připojením. <span id="off"></span></p>
+</div></section>
+<script>
+{
+const $=i=>document.getElementById(i),stage=$('stage'),sc=$('sc'),drum=$('drum'),cap=$('cap'),STOP={};
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// ===== Namluvené věty (stejné texty jako hlasy.json) =====
+const V={bt1:'Medvěd dupe doprostřed bubínku. Bum!',bt2:'Myška ťuká na kraj. Ťap!',bt3:'A teď ty!',bum:'Bum!',tap:'Ťap!',
+w1:'Pejsek jde na procházku. Pojď bubnovat s ním, na každý krok jednou.',w2:'Medvěd kráčí pomalu. Bubnujeme pomalu.',w3:'Zajíc běží rychle. Bubnujeme rychle!',
+e1:'Žabka něco zabubnuje. Poslouchej a pak to zopakuj.',e2:'Teď ty!',e3:'Zkusíme to ještě jednou. Poslouchej.',e4:'Ještě jednou to samé.',e5:'Vyber si. Jedna žabka je lehká, tři žabky jsou těžké.',e6:'Poslouchej rytmus a zopakuj ho. Udeřit můžeš kamkoli.',mid:'Doprostřed!',edge:'Na kraj!',
+s1:'Lev tancuje, když bubnuješ. Když usne, buď potichu.',s2:'Zabubnuj!',s3:'Stop! Lev spí.',
+l1:'Poslechni si slovo a zabubnuj ho po slabikách.',l2:'Podívej, takhle to je.',l3:'Zkus to ještě jednou.',r1:'Vyber si říkadlo.',r2:'A teď bubnujeme spolu!',
+p1:'Výborně!',p2:'Paráda!',p3:'To je ono!',p4:'Hotovo! Krásně bubnuješ.'};
+const WORDS=[[['pes','🐶','pes',1],['dum','🏠','dům',1],['strom','🌳','strom',1],['mic','⚽','míč',1]],
+[['kocka','🐱','koč-ka',2],['auto','🚗','au-to',2],['ryba','🐟','ry-ba',2],['banan','🍌','ba-nán',2],['kolo','🚲','ko-lo',2],['traktor','🚜','trak-tor',2]],
+[['jahoda','🍓','ja-ho-da',3],['letadlo','✈️','le-ta-dlo',3],['opice','🐒','o-pi-ce',3],['raketa','🚀','ra-ke-ta',3],['autobus','🚌','au-to-bus',3]],
+[['cokolada','🍫','čo-ko-lá-da',4],['lokomotiva','🚂','lo-ko-mo-ti-va',5]]];
+// Říkadla: slabika = jeden úder, pomlčka = pauza
+const RH=[['k_pes','🐕','Skákal pes','Ská kal pes -|přes o ves -|přes ze le nou|lou ku - -|Šel za ním -|mys li vec -|pé ro na klo|bou ku - -'],
+['k_paci','👏','Paci, paci','Pa ci pa ci|pa cič ky -|tá ta kou pil|bo tič ky -|A ma min ka|pá sek - -|na ten ma lý|o cá sek -'],
+['k_kolo','🎡','Kolo, kolo mlýnské','Ko lo ko lo|mlýn ské - -|za čty ři -|rýn ské - -|Ko lo se nám|po lá ma lo|mno ho ško dy|na dě la lo|U dě la lo|bác! - - -']];
+
+// ===== Zvuk =====
+const AC=window.AudioContext||window.webkitAudioContext;let ctx,out,noise,buf={},cur,mask=0,mic=null;
+const session=t=>{try{navigator.audioSession.type=t}catch{}};
+const mem={get(k){try{return localStorage.getItem('bubinek-'+k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('bubinek-'+k):localStorage.setItem('bubinek-'+k,v)}catch{}}};
+const VOICES={F5:'Žena 1',F2:'Žena 2',M2:'Muž'};let voice=VOICES[mem.get('hlas')]?mem.get('hlas'):'F2',clips;
+const load=()=>clips=fetch('hlas-'+voice+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>({})); // id -> mp3 v base64
+load();
+function decode(){const v=voice;return clips.then(c=>Promise.all(Object.keys(c).map(k=>new Promise(r=>ctx.decodeAudioData(bytes(c[k]),b=>{if(v===voice)buf[k]=b;r()},r)))))}
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+function newCtx(){ // nahrávky v buf přežijí i výměnu kontextu
+  if(ctx)ctx.close().catch(()=>{});ctx=new AC;out=ctx.createDynamicsCompressor();out.connect(ctx.destination);
+  noise=ctx.createBuffer(1,ctx.sampleRate/2,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+function audio(){
+  if(!AC)return;
+  if(!ctx){if(!mic)session('playback');newCtx();decode()}
+  if(ctx.state!=='running')ctx.resume().catch(()=>{});
+}
+for(const e of ['pointerdown','pointerup','click'])addEventListener(e,audio,true);
+// at = čas podle performance.now()
+function boom(kind,at=performance.now(),vol=1){
+  mask=Math.max(mask,at+(kind==='b'?420:260));
+  if(!ctx)return;const t=ctx.currentTime+Math.max(0,at-performance.now())/1000,g=ctx.createGain();g.gain.value=vol;g.connect(out);
+  const osc=(f,f2,a,d)=>{const o=ctx.createOscillator(),e=ctx.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d*.5);e.gain.setValueAtTime(a,t);e.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(e).connect(g);o.start(t);o.stop(t+d)};
+  const ns=(type,f,a,d)=>{const s=ctx.createBufferSource(),l=ctx.createBiquadFilter(),e=ctx.createGain();s.buffer=noise;l.type=type;l.frequency.value=f;e.gain.setValueAtTime(a,t);e.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(l).connect(e).connect(g);s.start(t);s.stop(t+d)};
+  if(kind==='b'){osc(150,82,.9,.4);osc(300,190,.4,.2);osc(460,330,.16,.1);ns('lowpass',900,.4,.06)}
+  else{osc(430,390,.6,.17);osc(790,740,.3,.1);ns('bandpass',2400,.7,.05)}
+}
+
+// ===== Průběh hry: po odchodu se všechna čekání zruší =====
+let tok=0,onHit=null,game=null;
+const sleep=ms=>{const t=tok;return new Promise((r,j)=>setTimeout(()=>t===tok?r():j(STOP),Math.max(0,ms)))};
+const until=t=>sleep(t-performance.now());
+async function say(k){
+  if(V[k])cap.textContent=V[k];hush();const b=buf[k];let d=1100;
+  if(b&&ctx){const s=ctx.createBufferSource();s.buffer=b;s.connect(out);s.start();cur=s;d=b.duration*1000}
+  mask=Math.max(mask,performance.now()+d+120);await sleep(d+60);
+}
+const hush=()=>{try{cur&&cur.stop()}catch{}cur=null};
+let early=[];const sayTurn=async()=>{early=[];await Promise.race([say('e2'),new Promise(r=>onHit=h=>{early.push(h);hush();r()})]);onHit=null}; // první úder „Teď ty!“ utne a počítá se
+const nextHit=ms=>{if(early.length)return Promise.resolve(early.shift());const t=tok;return new Promise((r,j)=>{const z=setTimeout(()=>{onHit=null;t===tok?r(null):j(STOP)},ms);onHit=h=>{clearTimeout(z);onHit=null;r(h)}})};
+// kind: 'b' střed, 't' kraj, null = mikrofon bez naladění nepozná místo
+function hit(kind,mic,t=performance.now()){
+  drum.classList.add('hit');clearTimeout(hit.z);hit.z=setTimeout(()=>drum.classList.remove('hit'),110);
+  if(!mic)boom(kind);else if(kind){drum.classList.add('h'+kind);setTimeout(()=>drum.classList.remove('h'+kind),180)}
+  if(mic&&!$('rod').hidden)$('heard').textContent=kind==='b'?'Slyším: střed (bum)':kind==='t'?'Slyším: kraj (ťap)':'';
+  if(onHit)onHit({kind,mic,t:t-(mic?40:0)});
+}
+drum.addEventListener('pointerdown',e=>{
+  audio();const m=drum.getScreenCTM();if(!m)return;const x=(e.clientX-m.e)/m.a,y=(e.clientY-m.f)/m.d,r=((x-200)/164)**2+((y-122)/105)**2;
+  if(r<1.35)hit(((x-200)/98)**2+((y-122)/63)**2<1?'b':'t');
+});
+drum.addEventListener('contextmenu',e=>e.preventDefault());
+const zone=k=>{drum.classList.toggle('zb',k==='b');drum.classList.toggle('zt',k==='t')};
+const demo=(k,at=performance.now(),vol=1)=>{boom(k,at,vol);const H=$('hand');zone(k);H.setAttribute('class','on dn '+k);clearTimeout(demo.a);clearTimeout(demo.b);
+  demo.a=setTimeout(()=>{H.setAttribute('class','on '+k);zone()},260);demo.b=setTimeout(()=>H.setAttribute('class',k),560)};
+const flash=()=>{drum.classList.add('beat');clearTimeout(flash.z);flash.z=setTimeout(()=>drum.classList.remove('beat'),130)};
+
+// ===== Mikrofon =====
+// Naladění: z každého úderu 7 čísel, jak silné jsou hluboké až vysoké tóny (nezávisle na celkové síle úderu)
+const EDGE=[50,140,260,450,800,1500,3000,8000];let calib=null,tune=null;
+try{tune=JSON.parse(mem.get('ladeni2'))}catch{}
+// ago = před kolika ms byl úder zachycen; výřez začíná vždy přesně na začátku úderu, i když telefon měří nepravidelně
+function feat(d,sr,ago){const N=2048,B=Math.round(sr*.0025),from=Math.max(0,d.length-Math.round((ago+45)/1000*sr)),L=[];
+  for(let i=from;i+B<=d.length;i+=B){let s=0;for(let j=i;j<i+B;j++)s+=d[j]*d[j];L.push(Math.sqrt(s))}
+  const top=Math.max(...L),o=Math.min(d.length-N,from+Math.max(0,L.findIndex(v=>v>top*.3))*B),re=new Float64Array(N),im=new Float64Array(N);
+  for(let i=0,j=0;i<N;i++){re[j]=d[o+i]*(.5-.5*Math.cos(2*Math.PI*i/(N-1)));let b=N>>1;while(j&b){j^=b;b>>=1}j|=b}
+  for(let L=2;L<=N;L*=2)for(let s=0;s<N;s+=L)for(let k=0;k<L/2;k++){const a=-2*Math.PI*k/L,c=Math.cos(a),q=Math.sin(a),p=s+k,u=p+L/2,x=re[u]*c-im[u]*q,y=re[u]*q+im[u]*c;re[u]=re[p]-x;im[u]=im[p]-y;re[p]+=x;im[p]+=y}
+  const f=[];for(let b=0;b<7;b++){let e=1e-9;for(let i=Math.ceil(EDGE[b]*N/sr);i<EDGE[b+1]*N/sr;i++)e+=re[i]**2+im[i]**2;f.push(Math.log(e))}
+  const m=f.reduce((a,b)=>a+b)/7;return f.map(x=>x-m)}
+// Začátek úderu: hlasitost musí prudce stoupnout proti posledním 45 ms. Blána totiž dlouho dozvučí a samotný dozvuk se nesmí počítat znovu.
+function detector(){let floor=.004,last=-1e9,past=[];return(v,now,thr,deaf)=>{past=past.filter(p=>now-p[0]<=45);const r=past.reduce((m,p)=>Math.max(m,p[1]),0);past.push([now,v]);
+  if(deaf)return false;const on=v>thr&&v>floor*3.5&&v>r*1.8&&now-last>110;if(on)last=now;floor+=(Math.max(v,.0005)-floor)*(v>floor?.01:.1);return on}}
+function learn(B,T){const mean=A=>A[0].map((_,i)=>A.reduce((s,f)=>s+f[i],0)/A.length),b=mean(B),t=mean(T);
+  const v=b.map((_,i)=>(B.reduce((s,f)=>s+(f[i]-b[i])**2,0)+T.reduce((s,f)=>s+(f[i]-t[i])**2,0))/(B.length+T.length)+.15);return{b,t,v}}
+const guess=(f,m=tune)=>{const D=c=>f.reduce((s,x,i)=>s+(x-c[i])**2/m.v[i],0);return D(m.b)<=D(m.t)?'b':'t'};
+function check(B,T){let ok=0;B.forEach((f,i)=>ok+=guess(f,learn(B.filter((_,j)=>j!==i),T))==='b');T.forEach((f,i)=>ok+=guess(f,learn(B,T.filter((_,j)=>j!==i)))==='t');return ok/(B.length+T.length)}
+const TN=6,tUi=()=>{$('tst').textContent=tune?'Bubínek je naladěný, hra rozlišuje střed a kraj.':'Bubínek zatím naladěný není, hra pozná jen to, že jste udeřili.';$('bclr').hidden=!tune};
+async function tuneUp(){
+  if(calib){calib=null;tUi();$('btune').textContent='Naladit bubínek';$('tdots').innerHTML='';return}
+  if(!mic)await micToggle();if(!mic)return;const S={b:[],t:[]};let k='b';$('btune').textContent='Zrušit ladění';
+  const ui=()=>{$('tst').textContent=k==='b'?'1. Šestkrát prsty DOPROSTŘED. Mezi údery nechte chvilku ticho.':'2. Teď šestkrát prsty NA KRAJ.';
+    $('tdots').innerHTML=Array.from({length:TN},(_,i)=>`<i class="${i<S[k].length?k:''}"></i>`).join('')};ui();let skip=0;
+  calib=f=>{if(performance.now()<skip)return;S[k].push(f);ui();if(S[k].length<TN)return;
+    if(k==='b'){k='t';skip=performance.now()+1500;setTimeout(()=>calib&&ui(),400);return}
+    calib=null;$('btune').textContent='Naladit znovu';const q=check(S.b,S.t);
+    if(q>=.8){tune=learn(S.b,S.t);mem.set('ladeni2',JSON.stringify(tune));tUi();$('tst').textContent='Hotovo. Při ladění hra správně poznala '+Math.round(q*12)+' úderů z 12. Teď zkuste střed a kraj, slovo pod tečkami ukáže, co slyší.'}
+    else{tUi();$('tst').textContent='Údery doprostřed a na kraj zněly mikrofonu moc podobně. Zkuste to znovu a místo na kraj ťukejte prstem na bok bubínku. Spodní otvor má být volný a telefon blízko.'}}
+}
+const PLAIN={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+let busy=false;
+async function micOn(c=PLAIN,tries=0){
+  if(!navigator.mediaDevices?.getUserMedia)throw 0;
+  session('play-and-record');
+  const st=await navigator.mediaDevices.getUserMedia({audio:c});
+  // iPhone po zapnutí mikrofonu mění zvukový režim, starý kontext by pak mohl vracet ticho
+  newCtx();if(!Object.keys(buf).length)decode();ctx.resume().catch(()=>{});
+  const an=ctx.createAnalyser(),src=ctx.createMediaStreamSource(st),nul=ctx.createGain();an.fftSize=8192;nul.gain.value=0;
+  src.connect(an);an.connect(nul);nul.connect(ctx.destination); // Safari jinak analyzátor nemusí počítat
+  const me=ctx,d=new Float32Array(8192),B=Math.round(ctx.sampleRate*.005);const onset=detector();let pend=null,prev=performance.now(),heard=0,born=performance.now(),shown=0;
+  const tick=()=>{
+    const now=performance.now();if(me.state!=='running'){born=prev=now;me.resume().catch(()=>{});return}
+    an.getFloatTimeDomainData(d);const len=Math.min(8192,Math.ceil((now-prev)/1000*me.sampleRate)+B);prev=now;
+    if(pend&&now-pend.t>=50){const f=feat(d,me.sampleRate,now-pend.t),t=pend.t;pend=null;if(calib)calib(f);else hit(tune?guess(f):null,true,t)}
+    let v=0;for(let e=8192;e-B>=8192-len&&e>=B;e-=B){let s=0;for(let i=e-B;i<e;i++)s+=d[i]*d[i];v=Math.max(v,Math.sqrt(s/B))}
+    if(v>1e-6)heard=now;
+    if(now-Math.max(heard,born)>2500&&!busy){ // samé nuly: zkusit znovu s jiným nastavením, pak to přiznat
+      if(tries<2){off();busy=true;micOn(tries?PLAIN:true,tries+1).catch(fail).finally(()=>busy=false);return}
+      note('Mikrofon je povolený, ale telefon z něj posílá ticho. Zavřete ostatní aplikace, které mikrofon používají, a načtěte stránku znovu.');born=now+1e9}
+    const thr=.25*Math.pow(.6,+$('sens').value);
+    if(onset(v,now,thr,now<=mask)&&!pend){pend={t:now};
+      for(const e of [$('lamp'),...document.querySelectorAll('.mb')]){e.classList.add('y');setTimeout(()=>e.classList.remove('y'),160)}}
+    if(now-shown>80){shown=now;$('lev').style.width=Math.min(100,Math.max(2,100+20*Math.log10(v+1e-6)*1.6))+'%'}
+  };
+  const id=setInterval(tick,12),off=()=>{clearInterval(id);try{src.disconnect();an.disconnect()}catch{}st.getTracks().forEach(t=>t.stop());mic=null;micUi()};
+  mic={off};st.getTracks()[0].onended=()=>mic&&mic.off===off&&off();micUi();
+}
+const LINK=location.origin+location.pathname;
+let nz;const note=t=>{$('mst').textContent=$('toast').textContent=t;$('toast').hidden=!t||!$('rod').hidden;clearTimeout(nz);nz=setTimeout(()=>$('toast').hidden=true,9000)};
+const micUi=()=>{if(!mic&&calib){calib=null;$('tdots').innerHTML='';$('btune').textContent='Naladit bubínek';tUi()}$('bmic').textContent=mic?'Vypnout mikrofon':'Zapnout mikrofon';$('mtest').hidden=!mic;
+  document.querySelectorAll('.mb').forEach(b=>{b.classList.toggle('on',!!mic);b.setAttribute('aria-label',mic?'Mikrofon poslouchá, vypnout':'Zapnout mikrofon')})};
+const fail=e=>{mic=null;session('playback');micUi();$('cpy').hidden=false;
+  note(e&&e.name==='NotFoundError'?'Telefon žádný mikrofon nenašel.':'Mikrofon tu nejde použít. Povolte ho v nastavení prohlížeče, nebo hru otevřete přímo v Safari či Chromu.')};
+async function micToggle(){
+  if(busy)return;if(mic){mem.set('mic',null);mic.off();session('playback');note('');return}
+  busy=true;mem.set('mic','1'); // po povolení se stránka může načíst znovu, první klepnutí pak mikrofon zapne samo
+  note('Čekám na povolení mikrofonu.');
+  try{await micOn();note('Mikrofon poslouchá. Zabubnujte, ikona má při úderu poskočit.')}catch(e){fail(e)}finally{busy=false}
+}
+$('bmic').onclick=micToggle;$('btune').onclick=tuneUp;$('bclr').onclick=()=>{tune=null;mem.set('ladeni2',null);tUi()};tUi();
+let auto=true; // samo to zkusí jen jednou za načtení nebo návrat na stránku
+addEventListener('click',e=>{if(auto&&mem.get('mic')&&!mic&&!busy&&!e.target.closest('#bmic,#btune,.mb')){auto=false;micToggle()}});
+document.addEventListener('click',e=>{if(e.target.closest('.mb'))micToggle()});
+$('cpy').onclick=()=>navigator.clipboard.writeText(LINK).then(()=>$('cpy').textContent='Zkopírováno',()=>$('mst').textContent=LINK);
+$('voices').innerHTML=Object.keys(VOICES).map(v=>`<button data-v="${v}">${VOICES[v]}</button>`).join('');
+const vUi=()=>document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===voice));vUi();
+$('voices').onclick=async e=>{const b=e.target.closest('[data-v]');if(!b)return;audio();if(b.dataset.v!==voice){voice=b.dataset.v;mem.set('hlas',voice);vUi();buf={};load();await decode()}
+  hush();const c=buf.w1;if(c&&ctx){cur=ctx.createBufferSource();cur.buffer=c;cur.connect(out);cur.start();mask=performance.now()+c.duration*1000+150}};
+
+// ===== Zvířátka =====
+const AN={
+ bear:['#a8623a','#e2ae7c',`<circle cx="50" cy="40" r="22" fill="C"/><circle cx="150" cy="40" r="22" fill="C"/><circle cx="50" cy="40" r="11" fill="B"/><circle cx="150" cy="40" r="11" fill="B"/>`],
+ mouse:['#8fa3c4','#e4ebf7',`<circle cx="40" cy="42" r="36" fill="C"/><circle cx="160" cy="42" r="36" fill="C"/><circle cx="40" cy="42" r="22" fill="#f7a8b8"/><circle cx="160" cy="42" r="22" fill="#f7a8b8"/>`],
+ dog:['#f0b45c','#fff0d2',`<path d="M52 34Q8 30 14 100Q30 124 50 92Z" fill="#9a5a2c"/><path d="M148 34Q192 30 186 100Q170 124 150 92Z" fill="#9a5a2c"/>`],
+ rabbit:['#f6ebe4','#fff',`<ellipse cx="70" cy="4" rx="17" ry="54" fill="C" transform="rotate(-8 70 4)"/><ellipse cx="130" cy="4" rx="17" ry="54" fill="C" transform="rotate(8 130 4)"/><ellipse cx="70" cy="6" rx="8" ry="38" fill="#f7a8b8" transform="rotate(-8 70 4)"/><ellipse cx="130" cy="6" rx="8" ry="38" fill="#f7a8b8" transform="rotate(8 130 4)"/>`],
+ frog:['#5cb83f','#c9efa0',`<circle cx="62" cy="34" r="25" fill="C"/><circle cx="138" cy="34" r="25" fill="C"/>`],
+ cat:['#ef8b3f','#ffe6c4',`<path d="M42 66 40 6 88 34Z" fill="C"/><path d="M158 66 160 6 112 34Z" fill="C"/><path d="M50 46 50 22 70 34Z" fill="#f7a8b8"/><path d="M150 46 150 22 130 34Z" fill="#f7a8b8"/>`],
+ lion:['#f7bb45','#fff0d2',Array.from({length:12},(_,i)=>`<circle cx="${100+66*Math.cos(i*Math.PI/6)}" cy="${80+62*Math.sin(i*Math.PI/6)}" r="25" fill="#c2512c"/>`).join('')]};
+function A(k){const [C,B,ears]=AN[k],ey=k==='frog'?34:72,ex=k==='frog'?38:30;
+ return `<svg viewBox="0 0 200 230" aria-hidden="true"><ellipse cx="100" cy="222" rx="70" ry="9" fill="#33143f" opacity=".35"/>
+ <ellipse cx="66" cy="214" rx="26" ry="13" fill="${C}"/><ellipse cx="134" cy="214" rx="26" ry="13" fill="${C}"/>
+ <ellipse cx="100" cy="170" rx="54" ry="50" fill="${C}"/><ellipse cx="100" cy="178" rx="34" ry="36" fill="${B}"/>
+ <ellipse cx="46" cy="160" rx="14" ry="28" fill="${C}" transform="rotate(28 46 160)"/><ellipse cx="154" cy="160" rx="14" ry="28" fill="${C}" transform="rotate(-28 154 160)"/>
+ ${ears.replace(/"C"/g,`"${C}"`).replace(/"B"/g,`"${B}"`)}
+ <ellipse cx="100" cy="80" rx="66" ry="58" fill="${C}"/><path d="M158 52Q176 128 100 138Q150 118 158 52Z" fill="#33143f" opacity=".12"/>
+ <ellipse cx="100" cy="102" rx="${k==='frog'?46:34}" ry="24" fill="${B}"/>
+ <g class="eo">${[-ex,ex].map(d=>`<circle cx="${100+d}" cy="${ey}" r="11" fill="#33143f"/><circle cx="${103+d}" cy="${ey-4}" r="4" fill="#fff"/>`).join('')}</g>
+ <g class="ec" fill="none" stroke="#33143f" stroke-width="5" stroke-linecap="round">${[-ex,ex].map(d=>`<path d="M${88+d} ${ey}q12 11 24 0"/>`).join('')}</g>
+ ${k==='frog'?'':'<ellipse cx="100" cy="92" rx="10" ry="7" fill="#33143f"/>'}<path d="M84 104Q100 120 116 104" fill="none" stroke="#33143f" stroke-width="5" stroke-linecap="round"/></svg>`}
+const an=(k,x=50,c='in')=>`<div class="an ${c}" style="left:${x}%">${A(k)}</div>`;
+const HOUSE='<svg viewBox="0 0 40 40"><path d="M4 21 20 6 36 21M9 18V35H31V18" fill="none" stroke="#33143f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+const AGAIN='<svg viewBox="0 0 40 40"><path d="M33 20A13 13 0 1 1 28 9.500" fill="none" stroke="#33143f" stroke-width="5" stroke-linecap="round"/><path d="M22 10 35 14 33 1Z" fill="#33143f"/></svg>';
+const restart=(el,c)=>{if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
+const dots=(n,i)=>$('dots').innerHTML=Array.from({length:n},(_,j)=>`<i class="${j<i?'y':''}"></i>`).join('');
+const praise=()=>say('p'+(1+Math.floor(Math.random()*3)));
+function confetti(){for(let i=0;i<22;i++){const c=document.createElement('i');c.className='cf';c.style.cssText=`left:${Math.random()*100}%;background:${['#78c43c','#fff4da','#5fb7e5','#e8604f','#33143f'][i%5]};animation-delay:${Math.random()*.6}s`;sc.append(c)}}
+
+// Ozvěna, jen rytmus: vzory jsou časy úderů v dobách. Celkové tempo se srovná, počítá se poměr krátkých a dlouhých mezer.
+const RY=[[[0,1],[0,1,2],[0,1,3],[0,2,3],[0,1,2,3]],[[0,.5,1],[0,1,1.5,2],[0,.5,1,2],[0,1.5,2],[0,1,2,2.5,3]],[[0,1,1.5,2,3],[0,.5,1.5,2,3],[0,.5,1,2,3,3.5],[0,1,2,2.5,3,4],[0,1.5,2,3,3.5,4]]],TOL=[.4,.3,.24];
+// vrátí údery dítěte přepočtené na doby vzoru a jestli rytmus sedí
+function fit(E,H,tol){const end=E[E.length-1],d=H[H.length-1]-H[0],U=H.map(x=>d>0?(x-H[0])/d*end:0);return{U,ok:H.length===E.length&&U.every((u,i)=>Math.abs(u-E[i])<=tol)}}
+async function rhythm(lv){
+  const P=RY[lv-1],p=lv===1?620:680;sc.innerHTML='<div class="tl"><div><em>Žabka</em><p></p></div><div><em>Ty</em><p></p></div></div>'+an('frog','50');
+  const frog=sc.querySelector('.an'),[top,bot]=sc.querySelectorAll('.tl p'),pt=(end,x,c='')=>`<i class="${c}" style="left:${x/end*100}%"></i>`;await say('e6');
+  for(let i=0;i<P.length;i++)for(let rep=0;rep<2;rep++){dots(P.length*2,i*2+rep);const E=P[i],end=E[E.length-1];if(rep)await say('e4');
+   for(let tr=0;tr<3;tr++){
+    top.innerHTML=E.map(x=>pt(end,x)).join('');bot.innerHTML='';const I=[...top.children],t0=performance.now()+350;
+    for(let j=0;j<E.length;j++){await until(t0+E[j]*p);boom('b');flash();I[j].classList.add('on');restart(frog,'hop')}
+    await sleep(p);await sayTurn();const H=[];
+    for(;;){const h=await nextHit(!H.length?8000:H.length>=E.length?p*1.3:3000);if(!h)break;H.push(h.t);flash();bot.innerHTML='<b></b>'.repeat(H.length)}
+    if(!H.length){await say('e3');continue}
+    const R=fit(E,H,TOL[lv-1]);bot.innerHTML=R.U.map((u,j)=>pt(end,u,j<E.length&&Math.abs(u-E[j])<=TOL[lv-1]?'y':'bad')).join('');
+    if(R.ok){restart(frog,'hop');if(rep)await praise();else await sleep(900);break}
+    await sleep(900);if(tr<2)await say('e3')}}
+  dots(10,10);
+}
+
+// ===== Hry =====
+const G={
+ async bumtap(){
+  const show=k=>sc.innerHTML=an(k==='b'?'bear':'mouse');
+  for(const [k,v] of [['b','bt1'],['t','bt2']]){show(k);zone(k);await say(v);demo(k);restart(sc.firstChild,'hop');await sleep(700)}
+  await say('bt3');const seq=[...'bbttbtbbttbt'];
+  for(let i=0;i<seq.length;i++){dots(seq.length,i);const k=seq[i];show(k);zone(k);say(k==='b'?'bum':'tap').catch(()=>{});
+   let miss=0;for(;;){const h=await nextHit(7000);if(!h){await say(k==='b'?'mid':'edge');demo(k);await sleep(500);zone(k);continue}
+    if(!h.kind||h.kind===k||(h.mic&&++miss>2))break;await say(k==='b'?'mid':'edge');demo(k);await sleep(450);zone(k)}
+   restart(sc.firstChild,'hop');await sleep(750)}
+  dots(12,12);zone();
+ },
+ async walk(){
+  const L=[['dog','w1',110],['bear','w2',80],['rabbit','w3',138]];
+  for(let n=0;n<3;n++){dots(3,n);const [k,v,bpm]=L[n],p=60000/bpm,N=16;
+   sc.innerHTML=an(k,12);const el=sc.firstChild;el.style.width='min(34%,24vh)';el.style.setProperty('--p',p/1000+'s');await say(v);
+   const t0=performance.now()+400;const last=new Set;
+   // čtyři kroky na místě, pak cesta; s mikrofonem při cestě hra sama nebubnuje, aby neslyšela sebe
+   onHit=h=>{const b=Math.round((h.t-t0)/p),d=Math.abs(h.t-t0-b*p);if(b>=0&&b<N+4&&d<Math.max(150,p*.32)&&!last.has(b)){last.add(b);const f=document.createElement('div');f.className='fl';f.style.left=parseFloat(el.style.left)+'%';const c=['#fff4da','#78c43c','#5fb7e5','#ffd04a'][b%4];f.innerHTML=`<svg viewBox="0 0 30 46"><path d="M15 18V46" stroke="#78c43c" stroke-width="4"/>${[0,72,144,216,288].map(a=>`<circle cx="15" cy="7" r="6" fill="${c}" transform="rotate(${a} 15 14)"/>`).join('')}<circle cx="15" cy="14" r="5" fill="#33143f"/></svg>`;sc.append(f)}};
+   for(let i=0;i<N+4;i++){await until(t0+i*p);if(!mic||i<4)boom('b',performance.now(),mic?.8:.55);flash();
+    restart(el,'hop');el.style.transition=`left ${p*.9}ms linear`;if(i>=4)el.style.left=12+(i-3)*76/N+'%'}
+   await sleep(p);onHit=null;await praise()}
+  dots(3,3);
+ },
+ async echo(){
+  const L=[['bb','tt','bbb','bt','ttt'],['bt','tb','bbt','btt','btb'],['bbtt','btbt','bbbt','tbbt','btbtb']];
+  sc.innerHTML='<div class="sw" role="group" aria-label="O co v Ozvěně jde"><button data-m="misto">Kam udeřit</button><button data-m="rytmus">Jen rytmus</button></div><div class="pick frogs">'+[1,2,3].map(n=>`<button data-l="${n}" aria-label="Obtížnost ${n}">${A('frog').repeat(n)}</button>`).join('')+'</div>';
+  let rh=mem.get('ozvena')==='rytmus';const mUi=()=>sc.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m==='rytmus')===rh));mUi();
+  sc.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{rh=b.dataset.m==='rytmus';mem.set('ozvena',b.dataset.m);mUi()});
+  const t=tok,pick=new Promise(r=>sc.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>r(+b.dataset.l)));say('e5').catch(()=>{});
+  const lv=await pick;if(t!==tok)throw STOP;if(rh)return rhythm(lv);const P=L[lv-1],p=lv===1?760:660;
+  sc.innerHTML='<div class="pads" id="pd"></div>'+an('frog');const frog=sc.querySelector('.an');await say('e1');
+  // každý vzor dvakrát po sobě; napovídá barva na bubínku, u tří žabek až po chybě
+  for(let i=0;i<P.length;i++)for(let rep=0;rep<2;rep++){dots(P.length*2,i*2+rep);const S=[...P[i]];if(rep)await say('e4');
+   for(let tr=0;tr<3;tr++){
+    $('pd').innerHTML=S.map(k=>`<i class="${k}"></i>`).join('');const I=[...$('pd').children],t0=performance.now()+300;
+    for(let j=0;j<S.length;j++){await until(t0+j*p);demo(S[j]);I.forEach(e=>e.classList.remove('now'));I[j].classList.add('now','y');restart(frog,'hop')}
+    await sleep(p);I.forEach(e=>e.classList.remove('y','now'));const hint=lv<3||tr>0;let n=0,bad=0,extra=0;
+    const next=()=>{I.forEach((e,j)=>e.classList.toggle('now',j===n));zone(hint&&n<S.length?S[n]:null)};next();await sayTurn();
+    for(;;){const h=await nextHit(n>=S.length?600:n===0?8000:3500);if(!h)break;
+     if(n>=S.length){extra++;continue}
+     if(h.kind&&h.kind!==S[n]){bad++;restart(I[n],'no');zone(S[n]);if(!h.mic)continue} // na displeji čeká na správné místo, u bubínku jde dál
+     I[n++].classList.add('y');next();}
+    zone();I.forEach(e=>e.classList.remove('now'));
+    if(n===S.length&&!extra&&bad<=(S.length>3?1:0)){restart(frog,'hop');if(rep)await praise();else await sleep(350);break}
+    if(tr<2){await say('e3')}}
+  }dots(10,10);
+ },
+ async stop(){
+  sc.innerHTML=an('lion');const el=sc.firstChild;await say('s1');
+  for(let i=0;i<4;i++){dots(4,i);stage.classList.remove('night');sc.querySelector('.zz')?.remove();el.className='an';await say('s2');
+   let z;onHit=()=>{el.classList.add('dance');clearTimeout(z);z=setTimeout(()=>el.classList.remove('dance'),900)};
+   await sleep(5000+Math.random()*3500);onHit=null;clearTimeout(z);el.className='an sleep';stage.classList.add('night');sc.insertAdjacentHTML('beforeend','<div class="zz">Zzz</div>');await say('s3');await sleep(500);
+   onHit=()=>{el.classList.remove('sleep');clearTimeout(z);z=setTimeout(()=>el.classList.add('sleep'),700)};
+   await sleep(3000+Math.random()*1500);onHit=null;clearTimeout(z)}
+  stage.classList.remove('night');sc.querySelector('.zz')?.remove();el.className='an dance';dots(4,4);
+ },
+ async words(){
+  const W=[...mix(WORDS[0]).slice(0,2),...mix(WORDS[1]).slice(0,3),...mix(WORDS[2]).slice(0,2),...mix(WORDS[3]).slice(0,1)];await say('l1');
+  // počet slabik se předem neprozradí, porovná se až po dobubnování
+  for(let i=0;i<W.length;i++){dots(W.length,i);const [id,em,txt,n]=W[i],Y=txt.split('-');
+   for(let tr=0;tr<2;tr++){
+    sc.innerHTML=`<div class="wd"><span>${em}</span><b>${Y.join('')}</b></div>`;cap.textContent='';await say('x_'+id);
+    let c=0,rem=0;for(;;){const h=await nextHit(c?1500:8000);if(h){c++;continue}if(c||++rem>2)break;await say('x_'+id)}
+    sc.insertAdjacentHTML('beforeend',`<div class="cmp"><div><em>Slovo</em>${Y.map(s=>`<b>${s}</b>`).join('')}</div><div><em>Ty</em>${Array.from({length:Math.max(n,Math.min(c,n+3))},(_,j)=>`<i class="${j>=c?'mis':j>=n?'ext':'y'}"></i>`).join('')}</div></div>`);
+    const ok=c===n;if(ok){cap.textContent='';await praise();await sleep(500);break}
+    await say('l2');const B=[...sc.querySelectorAll('.cmp b')];for(const e of B){demo('b');e.classList.add('now');await sleep(560);e.classList.remove('now')}
+    await sleep(300);if(!tr)await say('l3')}}
+  dots(W.length,W.length);
+ },
+ async rhymes(){
+  sc.innerHTML='<div class="pick">'+RH.map((r,i)=>`<button data-r="${i}"><span>${r[1]}</span>${r[2]}</button>`).join('')+'</div>';
+  const t=tok,pick=new Promise(r=>sc.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>r(RH[b.dataset.r])));say('r1').catch(()=>{});
+  const [id,,,tx]=await pick;if(t!==tok)throw STOP;const LN=tx.split('|').map(l=>l.split(' ')),p=470,half=LN.length>8?[LN.slice(0,4),LN.slice(4)]:[LN.slice(0,4),LN.slice(4)];
+  const draw=h=>{sc.innerHTML='<div class="verse">'+h.map(l=>'<div>'+l.map(s=>s==='-'?'<b class="r"></b>':`<b>${s}</b>`).join('')+'</div>').join('')+'</div>';return[...sc.querySelectorAll('b')]};
+  cap.textContent='';draw(half[0]);await say(id);await say('r2');cap.textContent='Říkejte nahlas a bubnujte každou slabiku.';
+  for(let rep=0;rep<2;rep++){dots(2,rep);let t0=performance.now()+500;
+   for(let i=0;i<4;i++){await until(t0+i*p);boom('t',performance.now(),.6);flash()}t0+=4*p;
+   for(const h of half){const E=draw(h),S=h.flat();
+    for(let i=0;i<S.length;i++){await until(t0+i*p);E.forEach(e=>e.classList.remove('now'));if(S[i]!=='-'){demo(i%4===0?'b':'t',performance.now(),.7);E[i].classList.add('now','y')}}
+    t0+=S.length*p;await until(t0-20)}
+   await sleep(500)}
+  dots(2,2);
+ }};
+const T=[['bumtap','Bum a ťap','bear','#78c43c'],['stop','Lev spí','lion','#fff4da'],['walk','Kdo jde?','dog','#5fb7e5'],['words','Slova','cat','#ffe27a'],['echo','Ozvěna','frog','#ffb3a0'],['rhymes','Říkadla','mouse','#fff4da']];
+$('tiles').innerHTML=T.map(t=>`<button data-g="${t[0]}" style="background:${t[3]}">${A(t[2])}<span>${t[1]}</span></button>`).join('');
+$('bhome').innerHTML=HOUSE;
+function clear(){early=[];clearTimeout(demo.a);clearTimeout(demo.b);$('hand').setAttribute('class','');tok++;onHit=null;hush();zone();stage.classList.remove('night');sc.innerHTML='';cap.textContent='';$('dots').innerHTML=''}
+function home(){clear();game=null;$('play').hidden=true;$('home').hidden=false}
+async function start(g){
+  clear();game=g;$('home').hidden=true;$('play').hidden=false;const t=tok;
+  try{await sleep(250);await G[g]();onHit=null;if(g==='rhymes')sc.innerHTML=an('mouse');confetti();await say('p4');
+   sc.insertAdjacentHTML('beforeend',`<div class="fin"><button class="g" aria-label="Ještě jednou">${AGAIN}</button><button aria-label="Domů">${HOUSE}</button></div>`);
+   const [a,b]=sc.querySelectorAll('.fin button');a.onclick=()=>start(g);b.onclick=home}
+  catch(e){if(e!==STOP){console.error(e);if(t===tok)home()}}
+}
+$('tiles').onclick=e=>{const b=e.target.closest('[data-g]');if(b)start(b.dataset.g)};
+$('bhome').onclick=home;$('bpar').onclick=()=>$('rod').hidden=false;$('brod').onclick=()=>{$('rod').hidden=true;if(!game)hush()};
+if('serviceWorker'in navigator&&(location.hostname.endsWith('.github.io')||location.search==='?sw')){const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.ready.then(()=>$('off').textContent='Hra je uložená v telefonu a funguje i bez připojení.');
+  // nová verze se ukáže sama, ale nikdy uprostřed hry nebo při zapnutém mikrofonu
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!game&&!mic&&$('rod').hidden)location.reload()});navigator.storage?.persist?.().catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(game)home();if(mic)auto=true;mic&&mic.off();hush();ctx&&ctx.suspend().catch(()=>{})}});
+}
+</script></body></html>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#ffd04a"/><path d="M0 330Q130 270 270 320T512 300V512H0Z" fill="#e8604f"/><path d="M0 400Q256 360 512 400V512H0Z" fill="#4b2358"/><g transform="translate(56 118)">
+  <defs><linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#93d94f"/><stop offset=".55" stop-color="#78c43c"/><stop offset="1" stop-color="#4b9a2c"/></linearGradient><clipPath id="cb"><path d="M34 128Q46 262 150 300H250Q354 262 366 128Z"/></clipPath></defs>
+  <path d="M34 128Q46 262 150 300H250Q354 262 366 128Z" fill="url(#gb)"/>
+  <g clip-path="url(#cb)"><path d="M20 176 62 262 104 206 146 290 200 216 254 290 296 206 338 262 380 176" fill="none" stroke="#fff4da" stroke-width="7" stroke-linejoin="round"/></g>
+  <ellipse cx="200" cy="138" rx="180" ry="118" fill="#3c7f22"/><ellipse cx="200" cy="126" rx="180" ry="118" fill="#93d94f"/>
+  
+  <g id="skin"><ellipse cx="200" cy="122" rx="164" ry="105" fill="#f7e3b8"/><path d="M36 122A164 105 0 0 0 364 122 164 92 0 0 1 36 122Z" fill="#e3c58c"/>
+   
+   <ellipse cx="200" cy="122" rx="90" ry="57" fill="#eed199"/></g>
+ </g></svg>
