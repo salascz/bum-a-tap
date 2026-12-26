@@ -29,6 +29,20 @@ test("rhythm: the right pattern passes at any tempo, an even beat does not", () 
   assert.ok(!fit([0, 1, 2], [0, 500], TOL[0]).ok);
 });
 
+test("songs use known chords and chord notes match the frets", () => {
+  const { SONGS, CH, STR } = new Function(`${cut("const SONGS=", "// Samolepky")};return{SONGS,CH,STR}`)();
+  assert.deepEqual(SONGS.map((s) => s[2].length), [8, 14]);
+  for (const s of SONGS) for (const [text, chord] of s[2]) assert.ok(text && CH[chord], `${text} ${chord}`);
+  for (const c in CH) CH[c].f.forEach((f, i) => assert.equal(STR[i][1] + f, CH[c].n[i], c));
+});
+
+test("loud and quiet hits are told apart only when they really differ", () => {
+  const { split } = new Function(`${cut("function split(", "// Začátek úderu")};return{split}`)();
+  const limit = split([0.3, 0.35, 0.4], [0.04, 0.05, 0.06]);
+  assert.ok(limit > 0.06 && limit < 0.3);
+  assert.equal(split([0.3, 0.35, 0.4], [0.28, 0.3, 0.33]), null);
+});
+
 test("a ringing drum skin counts as one hit, a second hit counts again", () => {
   const { detector } = new Function(`${cut("function detector()", "function learn(")};return{detector}`)();
   const on = detector();

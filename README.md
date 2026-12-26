@@ -6,8 +6,9 @@ accounts and no tracking, and it works offline once opened.
 
 - Game: https://salascz.github.io/bum-a-tap/
 
-Six games: two sounds (middle and edge), start and stop, steady beat, syllables, echo
-(where to hit, or rhythm only) and nursery rhymes.
+Nine games: two sounds (middle and edge), start and stop, steady beat, free play that the frog
+repeats, echo (where to hit, or rhythm only), loud and quiet, syllables, nursery rhymes, and a
+band for ukulele and drum. Every finished game adds a sticker to the child's meadow.
 
 ## Use it on the iPhone
 
@@ -15,8 +16,8 @@ Six games: two sounds (middle and edge), start and stop, steady beat, syllables,
 2. Open it once from the new icon while online.
 3. In "Pro rodiče", turn on the microphone and tune the drum: six hits in the middle, six on the edge.
 
-The microphone is processed only on the phone. Nothing is recorded or sent. The tuning and
-the chosen voice are stored only in that browser.
+The microphone is processed only on the phone. Nothing is recorded or sent. The tuning, the
+stickers and the chosen voice are stored only in that browser.
 
 ## Development
 

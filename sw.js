@@ -2,7 +2,7 @@
 // The game is served from the cache first. A new release downloads in the background and
 // shows up when it is ready. VERSION is written by `just stamp`; do not edit it by hand.
 
-const VERSION = "966a431b90";
+const VERSION = "531622c133";
 const CACHE = `bubinek-${VERSION}`;
 const SHELL = [
   "./",
